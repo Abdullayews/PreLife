@@ -90,7 +90,53 @@ layihəsidir. Consent screen-də **App name + logo** konfiqurasiya olunmayıbsa
 Google brendinq yerinə həmin redirect hostunu göstərir. App name verdiyiniz
 anda Google onu göstərməyə başlayır.
 
-**Həlli (yalnız layihə sahibi edə bilər — Google Cloud Console):**
+**Vacib aydınlıq (2026-11-29, sahib sorğusu): console.cloud.google.com
+avtorizasiya zəncirinin dayanacağı DEYİL.** Login bu gündə tamamilə
+Supabase-dən keçir:
+
+```
+brauzer → GET /api/auth/oauth/google (bizim backend, :3030)
+       → 302 {SUPABASE_URL}/auth/v1/authorize?provider=google… (PKCE)
+       → Google hesab-seçimi ekranı (Google-un ÖZ səhifəsidir — onu
+          Google çəkir, məzmunu Google-un bazasından oxuyur)
+       → Supabase callback (redirect host: zfoafweipekpuqsfsype.supabase.co)
+       → GET /api/auth/callback?code=… (bizim backend)
+       → POST {SUPABASE_URL}/auth/v1/token?grant_type=pkce — token-i
+          Supabase GoTrue verir → sessiya cookie + public.sessions
+          (Supabase Postgres)
+```
+
+Kodda `accounts.google.com` / googleapis auth çağırışı **yoxdur** (grep
+ilə doğrulanıb; keçən yalnız Google Fonts CSS və Gemini AI — auth-la
+əlaqəsizdir). Backend yalnız Supabase API-lərinə danışır
+(`config.rs::browser_auth_base` → `{SUPABASE_URL}/auth/v1`).
+console.cloud.google.com yalnız **Google-un öz ekranında göstərdiyi
+ad/logonun ayar səhifəsidir** — Supabase-in Google ilə danışarkən
+istifadə etdiyi OAuth açarının Google tərəfindən qeydiyyatıdır. O
+mətni/logonu Supabase dashboard-dan dəyişmək mümkün deyil. Google
+login-in mövcudluğu üçün Google-da qeydiyyatlı bir OAuth client
+məcburidir (Supabase-in öz "managed" client-i də bir Google client-idir,
+sadəcə Supabase-ə məxsusdur) — "Google-a heç toxunmadan Google login"
+mövcud deyil.
+
+**Variantlar:**
+
+- **A — heç nə etmə.** Auth onsuz da tam Supabase-dən keçir; heç bir
+  dəyişiklik lazım deyil. Google-un seçim ekranı
+  `zfoafweipekpuqsfsype.supabase.co` göstərməyə davam edəcək — bu,
+  Google-un brendinqsiz client-lər üçün default davranışıdır;
+  funksional təsiri yoxdur, yalnız kosmetikdir.
+- **B — bir dəfəlik ~5 dəqiqəlik brendinq** (aşağıdakı addımlar):
+  "…to continue to" sətrində PreLife/prelife.net + qızıl logonun
+  görünməsinin **yeganə yolu**. Auth zənciri dəyişmir — yalnız
+  Google-un öz ekranındakı ad/logo dəyişir. Konsola toxunmaq
+  istəmirsənsə bu variantı keç.
+- **C — Google düyməsini tam silmək.** Google inteqrasiyası heç
+  olmasın: login yalnız e-poçt/şifrə (tam Supabase) + Apple ilə
+  qalır. Apple düyməsi də silinsə heç bir üçüncü tərəf console
+  qalmır. Kod dəyişikliyidir — istəndikdə implement olunur.
+
+**Variant B-nin addımları (yalnız layihə sahibi edə bilər):**
 
 1. **console.cloud.google.com** → OAuth client-in yaşadığı layihə →
    **APIs & Services → OAuth consent screen** (yeni interfeysdə
@@ -128,8 +174,8 @@ anda Google onu göstərməyə başlayır.
    dərhal, bəzən bir neçə saat sonra görünür. Yoxlamaq üçün
    gizli/incognito pəncərədən Google düyməsini basın.
 
-Nəticə: *"Choose an account to continue to **PreLife**"* + qızıl çubuq
-loqosu; consent ekranında prelife.net linki ilə brend təsdiqi.
+Variant B-nin nəticəsi: *"Choose an account to continue to **PreLife**"* +
+qızıl çubuq loqosu; consent ekranında prelife.net linki ilə brend təsdiqi.
 
 ## 5. Sandbox (dev) fərqi
 
