@@ -138,6 +138,10 @@ mövcud deyil.
 
 **Variant B-nin addımları (yalnız layihə sahibi edə bilər):**
 
+Google Audience səhifəsində «To publish your app, you must complete
+your configuration on the Branding page» görünməsə — Branding-in icmalı
+sahələri (başlıca olaraq privacy policy link) tamamlanmayıb.
+
 1. **console.cloud.google.com** → OAuth client-in yaşadığı layihə →
    **APIs & Services → OAuth consent screen** (yeni interfeysdə
    *Branding* tabı):
@@ -145,7 +149,9 @@ mövcud deyil.
      mətnində **məhz bu yazı** görünür. Əgər domain forması lazımdırsa
      (daha texniki görünüş), həmin sahəyə `prelife.net` yazın — Google
      dəqiq elə göstərəcək. Brand olaraq `PreLife` tövsiyə olunur.
-   - **User support email**: cavabdeh e-poçt.
+   - **User support email**: `hello@prelife.net` (siyahıda təklif
+     olunursa). Google yalnız hesabınıza bağlı ünvanları göstərir —
+     hello@ orada yoxdursa öz Gmail ünvanınızı seçin.
    - **App logo**: `https://prelife.net/brand/prelife-logo-512.png`
      faylını yüklə (browser-də aç → Yadda saxla) və buraya upload et.
      Fayl repo-da `public/brand/prelife-logo-512.png` kimi də yaşayır
@@ -153,8 +159,14 @@ mövcud deyil.
      kvadrat şərtinə tam uyğun, 120–1200px aralığında, ≤1MB).
      Logo hesab-seçimi və consent ekranlarında PreLife brendi kimi görünür.
    - **Application home page**: `https://prelife.net`
-   - **Application privacy policy**: `https://prelife.net/terms`
-     (Şərtlərin "data" bölməsi məlumat idarəetməsini əhatə edir).
+     (`https://prelife.net/en/welcome` da keçərlidir — ikisi də
+     `prelife.net` authorized domain-i altındadır; kök daha kanonikdir).
+   - **Application privacy policy**: `https://prelife.net/en/privacy` —
+     Platformanın ayrıca Məxfilik siyasəti səhifəsi (az/en/ru, bu
+     sənədin 2026-11-29 roundunda əlavə olundu; RU: `/ru/privacy`,
+     AZ: `/az/privacy`).
+   - **Application terms of service** (icmalı deyil, amma doldur):
+     `https://prelife.net/en/terms`.
    - **Authorized domains**: `prelife.net`
 2. Həmin səhifədə **Audience → External** olduqdan sonra **Publish to
    production**. Supabase yalnız `email` / `profile` / `openid` scope-larını

@@ -48,6 +48,7 @@ export default async function TermsPage({ params }: Props) {
           label={t("seeAlso")}
           links={[
             <Link key="cookies" href="/cookies">{t("seeCookies")}</Link>,
+            <Link key="privacy" href="/privacy">{t("seePrivacy")}</Link>,
             <Link key="rules" href="/rules">{t("seeRules")}</Link>,
           ]}
         />

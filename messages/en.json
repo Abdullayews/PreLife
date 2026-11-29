@@ -381,6 +381,8 @@
     "cookiesTitle": "Cookie Policy",
     "cookiesDescription": "Which cookies and storage PreLife uses, how consent works, and how to control it.",
     "rulesTitle": "Rules",
+    "privacyTitle": "Privacy Policy",
+    "privacyDescription": "What data PreLife collects, why, and who it is shared with \u2014 your rights and the self-service tools.",
     "settingsTitle": "Settings",
     "profileTitle": "Profile",
     "helpTitle": "Help"
@@ -610,6 +612,7 @@
     "terms": "Terms",
     "cookies": "Cookie Policy",
     "rules": "Rules",
+    "privacy": "Privacy Policy",
     "signIn": "Sign in"
   },
   "cookieBar": {
@@ -626,6 +629,7 @@
     "seeAlso": "Related documents",
     "seeCookies": "Cookie Policy",
     "seeRules": "Community Rules",
+    "seePrivacy": "Privacy Policy",
     "sections": {
       "accept": {
         "h": "1. Accepting these terms",
@@ -728,6 +732,7 @@
     "intro": "This policy explains which cookies and local storage prelife.net uses in your browser, why they are needed, and how you can control your consent. We allow only what is listed below \u2014 we do not use tracking, advertising, or profiling cookies.",
     "seeAlso": "Related documents",
     "seeTerms": "Terms of Use",
+    "seePrivacy": "Privacy Policy",
     "tableHead": {
       "name": "Name",
       "kind": "Type",
@@ -803,6 +808,68 @@
       "contact": {
         "h": "7. Contact",
         "p1": "Questions about this policy: hello@prelife.net."
+      }
+    }
+  },
+  "privacyPage": {
+    "title": "Privacy Policy",
+    "updated": "Last updated: November 29, 2026",
+    "intro": "This policy explains what personal data the prelife.net platform collects, why, who it is shared with, and how it is protected. It is written to comply with the Personal Data Law of the Republic of Azerbaijan (including the 2024 amendments) and, for users in the European Economic Area, the General Data Protection Regulation (GDPR).",
+    "seeAlso": "Related documents",
+    "seeTerms": "Terms of Use",
+    "seeCookies": "Cookie Policy",
+    "sections": {
+      "operator": {
+        "h": "1. Operator",
+        "p1": "Operator: PreLife. Website: prelife.net. Privacy-related requests: hello@prelife.net."
+      },
+      "scope": {
+        "h": "2. Scope",
+        "p1": "This policy covers every service at prelife.net \u2014 your account, the gym and nutrition tools, meditation, psychologist sessions, and your journal and quiz records. The rules of use live in the Terms of Use; the data stored in your browser is described in the Cookie Policy."
+      },
+      "what": {
+        "h": "3. Data we process",
+        "p1": "Account data: your name, e-mail address and \u2014 if you chose Sign in with Google / Apple \u2014 the provider identifier. Passwords are never stored in plain form: Supabase Auth keeps them as bcrypt hashes.",
+        "p2": "Health-related records \u2014 mood, journal, weight history, self-assessment quizzes, meditation and session notes \u2014 are a special category: they are visible only inside your confirmed account and processed only with your explicit consent.",
+        "p3": "Beyond those:",
+        "li1": "Profile preferences: language, theme, motion mode.",
+        "li2": "Technical data: hashed session identifier, device parameters.",
+        "li3": "Subscription and payment status \u2014 card data is never stored or processed on the Platform."
+      },
+      "basis": {
+        "h": "4. Legal basis",
+        "p1": "Delivering your account and the chosen services is contract performance; e-mail notifications and the AI assistant rest on legitimate interests; health records are processed only on the basis of explicit consent. You may withdraw consent at any time \u2014 this does not erase past records but stops further processing."
+      },
+      "processors": {
+        "h": "5. Third-party services",
+        "p1": "The platform relies on these services:",
+        "li1": "Supabase \u2014 account storage (authentication) and the database.",
+        "li2": "Brevo \u2014 delivery of confirmation and notification e-mails.",
+        "li3": "Google / Apple \u2014 the Sign in with Google / Apple options.",
+        "li4": "Gemini (Google) \u2014 generating the AI assistant's answers.",
+        "p2": "The cookies they set are disclosed in our Cookie Policy."
+      },
+      "rights": {
+        "h": "6. Your rights",
+        "p1": "You have the right to access, rectify, erase and port your data, and to object to its processing.",
+        "p2": "Part of these rights is self-service: in Settings \u2192 Privacy you can download all of your data, manage the health-data consents and delete your account together with all of your records.",
+        "p3": "For other requests write to hello@prelife.net \u2014 requests are answered within 30 days."
+      },
+      "retention": {
+        "h": "7. Retention",
+        "p1": "Data is kept while your account exists; deleting the account erases it together with your records permanently. E-mail confirmation links expire after 1 week; session identifiers rotate regularly."
+      },
+      "security": {
+        "h": "8. Security",
+        "p1": "Passwords are never stored in plain form, session tokens are recorded only as hashes, every connection runs over HTTPS, and administrative keys live only on the server side \u2014 they never reach the browser."
+      },
+      "changes": {
+        "h": "9. Changes",
+        "p1": "When this policy is updated it is republished on this page with a new date; material changes are also announced by e-mail to your account."
+      },
+      "contact": {
+        "h": "10. Contact",
+        "p1": "For all privacy questions and requests: hello@prelife.net."
       }
     }
   },

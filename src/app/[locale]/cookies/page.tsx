@@ -99,7 +99,10 @@ export default async function CookiesPage({ params }: Props) {
         ))}
         <LegalRelated
           label={t("seeAlso")}
-          links={[<Link key="terms" href="/terms">{t("seeTerms")}</Link>]}
+          links={[
+            <Link key="terms" href="/terms">{t("seeTerms")}</Link>,
+            <Link key="privacy" href="/privacy">{t("seePrivacy")}</Link>,
+          ]}
         />
       </div>
     </div>
