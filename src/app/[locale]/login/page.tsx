@@ -27,8 +27,16 @@ export default async function LoginPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const raw = Array.isArray(sp.next) ? sp.next[0] : sp.next;
   // /api/auth/callback redirects here with ?error=oauth when the Google /
-  // Apple flow fails (provider not configured in Supabase, denied consent…).
-  const oauthError = sp.error === "oauth";
+  // Apple flow fails. v6.0 (Supabase round): the bounce carries a distinct
+  // code — `oauth_provider` (Supabase refused the provider / redirect URL:
+  // a dashboard configuration gap, surfaced by the authorize preflight),
+  // `oauth_exchange` (the one-time code was rejected or expired at the
+  // GoTrue PKCE exchange), `oauth` (anything else — denied consent, a
+  // temporarily unavailable Supabase…).
+  const oauthError =
+    sp.error === "oauth" || sp.error === "oauth_provider" || sp.error === "oauth_exchange"
+      ? sp.error
+      : undefined;
   // v5.5: the provider callback now OPENS accounts (existing — including
   // pending mail registrations — confirmed on the spot; brand-new
   // identities provisioned directly), so it no longer redirects here with

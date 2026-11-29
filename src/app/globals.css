@@ -1278,6 +1278,21 @@ html.dark .set-danger { border-color: color-mix(in srgb, #e58c86 26%, var(--line
 .stats span { color: var(--muted); font-size: .9rem; }
 @media (min-width: 48rem) { .stats { grid-template-columns: repeat(4, 1fr); } }
 
+/* v6.0 (Supabase round): the admin console's backend↔Supabase connection
+ * panel — a compact status list (mode / project / GoTrue + PostgREST
+ * reachability). Semantic ok/fail colors, never the forbidden blues. */
+.supa-check { display: grid; gap: .55rem; margin: 0; }
+.supa-check > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding: .65rem .9rem; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.supa-check dt { color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.supa-check dd { margin: 0; font-size: .875rem; font-weight: 600; color: var(--ink); text-align: right; overflow-wrap: anywhere; }
+.supa-check dd.supa-host { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 500; font-size: .8125rem; }
+.supa-check dd[data-ok="true"] { color: #2f7d32; }
+.supa-check dd[data-ok="false"] { color: #b3261e; }
+
 .cards3, .cards4 { display: grid; gap: 1rem; }
 @media (min-width: 40rem) { .cards4 { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 48rem) { .cards3 { grid-template-columns: repeat(3, 1fr); } }

@@ -487,6 +487,10 @@ impl Supa {
                 let res = client
                     .post(format!("{auth}/token?grant_type=password"))
                     .header("apikey", key)
+                    // v6.0 (Supabase round): parity with the official clients —
+                    // both key headers ride the /token grants (GoTrue accepts
+                    // either; supabase-js sends both).
+                    .header("authorization", format!("Bearer {key}"))
                     .header("content-type", "application/json")
                     .body(serde_json::to_string(&json!({ "email": email, "password": password })).unwrap_or_default())
                     .send()
@@ -514,6 +518,10 @@ impl Supa {
                 let res = client
                     .post(format!("{auth}/token?grant_type=pkce"))
                     .header("apikey", key)
+                    // v6.0 (Supabase round): same header parity as the password
+                    // grant — the PKCE exchange mirrors supabase-js's
+                    // exchangeCodeForSession call shape.
+                    .header("authorization", format!("Bearer {key}"))
                     .header("content-type", "application/json")
                     .body(
                         serde_json::to_string(&json!({
@@ -540,4 +548,67 @@ fn merge_meta(full_name: &str, extra: &Value) -> Value {
     let mut m = extra.as_object().cloned().unwrap_or_default();
     m.insert("full_name".into(), json!(full_name));
     Value::Object(m)
+}
+
+/* ── health probes (v6.0 Supabase round: the admin console's connection panel) ── */
+
+impl Supa {
+    /// The label for the admin console's connection panel — the Supabase
+    /// project host in HTTP mode, "in-process emulator" in dev.
+    pub fn host_label(&self) -> String {
+        match self {
+            Supa::Emu(_) => "in-process emulator".into(),
+            Supa::Http { rest, .. } => rest
+                .trim_start_matches("https://")
+                .trim_start_matches("http://")
+                .split('/')
+                .next()
+                .unwrap_or("supabase")
+                .to_string(),
+        }
+    }
+
+    /// GET {auth}/health — GoTrue answers 200 {"name":"GoTrue",…} with no
+    /// credentials; the live "backend ↔ Supabase Auth" check. Ok(()) for
+    /// the emulator (it IS the auth server in dev).
+    pub async fn ping_auth(&self) -> Result<(), String> {
+        match self {
+            Supa::Emu(_) => Ok(()),
+            Supa::Http { auth, key, client, .. } => {
+                let res = client
+                    .get(format!("{auth}/health"))
+                    .header("apikey", key)
+                    .send()
+                    .await
+                    .map_err(|e| e.to_string())?;
+                if res.status().is_success() {
+                    Ok(())
+                } else {
+                    Err(format!("HTTP {}", res.status().as_u16()))
+                }
+            }
+        }
+    }
+
+    /// GET {rest}/ — PostgREST answers its root with the API document when
+    /// the service key is valid; the live "backend ↔ database" check.
+    pub async fn ping_rest(&self) -> Result<(), String> {
+        match self {
+            Supa::Emu(_) => Ok(()),
+            Supa::Http { rest, key, client, .. } => {
+                let res = client
+                    .get(format!("{rest}/"))
+                    .header("apikey", key)
+                    .header("authorization", format!("Bearer {key}"))
+                    .send()
+                    .await
+                    .map_err(|e| e.to_string())?;
+                if res.status().is_success() {
+                    Ok(())
+                } else {
+                    Err(format!("HTTP {}", res.status().as_u16()))
+                }
+            }
+        }
+    }
 }

@@ -29,6 +29,10 @@ same database (Supabase, or the built-in emulator in dev).
 - `src/supa.rs` — one `Supa` enum, two transports: `Emu` (in-process
   emulator) and `Http` (real Supabase PostgREST/GoTrue with the
   service_role key). Every domain module is transport-agnostic.
+  v6.0: GoTrue health probes (`ping_auth`/`ping_rest`, served by the
+  admin console's connection panel) + the OAuth `/authorize` preflight
+  helpers. The full login↔Supabase flow map lives in
+  `docs/supabase-auth.md` (repo root).
 - `src/emu.rs` — the Supabase emulator: content tables re-seeded from
   `db/seed-content.sql` on boot, user tables persisted to
   `db/emu-store.json` (debounced write-through), GoTrue-shaped auth

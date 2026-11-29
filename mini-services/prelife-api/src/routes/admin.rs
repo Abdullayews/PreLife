@@ -96,6 +96,28 @@ pub async fn console_get(State(st): State<St>, headers: HeaderMap) -> Result<Res
     let journal_entries = count(&st, "journal_entries_v2", "id", &[]).await?;
     let mood_logs = count(&st, "mood_logs", "id", &[]).await?;
 
+    // v6.0 (Supabase round): the backend↔Supabase connection panel. Every
+    // login (password + Google/Apple OAuth) runs through Supabase Auth
+    // (GoTrue), every row through PostgREST — the operator can now SEE the
+    // live wiring state here instead of guessing from error pages. The
+    // probe errors carry no secrets (status/transport text only).
+    let supa_mode = if st.supa.emu_enabled() { "emulator" } else { "project" };
+    let supa_host = st.supa.host_label();
+    let rest_probe = match st.supa.ping_rest().await {
+        Ok(()) => "ok".to_string(),
+        Err(e) => crate::util::char_take(&e, 160),
+    };
+    let auth_probe = match st.supa.ping_auth().await {
+        Ok(()) => "ok".to_string(),
+        Err(e) => crate::util::char_take(&e, 160),
+    };
+    let supabase = serde_json::json!({
+        "mode": supa_mode,
+        "host": supa_host,
+        "rest": rest_probe,
+        "auth": auth_probe,
+    });
+
     Ok(json_ok(serde_json::json!({
         "stats": {
             "sessions": sessions,
@@ -107,6 +129,7 @@ pub async fn console_get(State(st): State<St>, headers: HeaderMap) -> Result<Res
             "customPackages": custom_packages,
             "journalEntries": journal_entries,
             "moodLogs": mood_logs,
-        }
+        },
+        "supabase": supabase,
     })))
 }

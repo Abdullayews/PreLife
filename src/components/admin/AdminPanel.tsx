@@ -10,6 +10,10 @@ import { apiUrl } from "@/lib/api-url";
  * overview — open sessions, the appointment funnel, content counts and
  * user activity. Loads GET /api/admin/console on mount; the numbers are
  * counts computed by the backend (never raw rows).
+ *
+ * v6.0 (Supabase round): section 04 — the live backend↔Supabase connection
+ * panel (mode, project host, GoTrue/PostgREST reachability) so the wiring
+ * behind every login is visible instead of guessed from error pages.
  */
 
 type AdminStats = {
@@ -22,6 +26,13 @@ type AdminStats = {
   customPackages: number;
   journalEntries: number;
   moodLogs: number;
+  /** v6.0: the backend↔Supabase connection self-check. */
+  supabase: {
+    mode: "emulator" | "project";
+    host: string;
+    rest: string;
+    auth: string;
+  };
 };
 
 export function AdminPanel() {
@@ -33,7 +44,8 @@ export function AdminPanel() {
     try {
       const res = await fetch(apiUrl("/api/admin/console"), { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
-      setStats((await res.json()).stats as AdminStats);
+      const body = (await res.json()) as { stats: AdminStats };
+      setStats(body.stats);
       setState("ready");
     } catch {
       setState("error");
@@ -111,6 +123,35 @@ export function AdminPanel() {
               {stat(stats.trainers, t("trainers"))}
             </div>
           </section>
+
+          {stats.supabase && (
+            <section aria-labelledby="admin-supa" className="blk">
+              <h2 id="admin-supa" className="eyebrow"><b>04</b>{t("supabaseTitle")}</h2>
+              <dl className="supa-check">
+                <div>
+                  <dt>{t("supaMode")}</dt>
+                  <dd>{stats.supabase.mode === "project" ? t("supaModeProject") : t("supaModeEmu")}</dd>
+                </div>
+                <div>
+                  <dt>{t("supaHost")}</dt>
+                  <dd className="supa-host">{stats.supabase.host}</dd>
+                </div>
+                <div>
+                  <dt>{t("supaRest")}</dt>
+                  <dd data-ok={stats.supabase.rest === "ok" ? "true" : "false"}>
+                    {stats.supabase.rest === "ok" ? t("supaOk") : stats.supabase.rest || t("supaFail")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("supaAuth")}</dt>
+                  <dd data-ok={stats.supabase.auth === "ok" ? "true" : "false"}>
+                    {stats.supabase.auth === "ok" ? t("supaOk") : stats.supabase.auth || t("supaFail")}
+                  </dd>
+                </div>
+              </dl>
+              <p className="set-note">{t("supabaseDesc")}</p>
+            </section>
+          )}
         </>
       )}
     </div>

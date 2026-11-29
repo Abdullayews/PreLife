@@ -56,6 +56,14 @@ fn main() {
             .timeout(std::time::Duration::from_secs(60))
             .build()
             .expect("reqwest client");
+        // v6.0 (Supabase round): the no-redirect probe client — the OAuth
+        // /authorize preflight must inspect Supabase's own 302/4xx answer
+        // instead of following the provider chain (routes/auth.rs).
+        let http_probe = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(std::time::Duration::from_secs(10))
+            .build()
+            .expect("reqwest probe client");
 
         let supa = if let Some(store) = emu_store.clone() {
             supa::Supa::Emu(store)
@@ -69,7 +77,7 @@ fn main() {
 
         let port = cfg.port;
         let production = cfg.production;
-        let st = Arc::new(AppState::new(cfg, http, supa, emu_store));
+        let st = Arc::new(AppState::new(cfg, http, http_probe, supa, emu_store));
 
         let app = routes::router(st.clone());
 

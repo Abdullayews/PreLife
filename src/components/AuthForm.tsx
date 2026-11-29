@@ -88,7 +88,11 @@ export function AuthForm({
 }: {
   mode: "login" | "signup";
   next?: string;
-  oauthError?: boolean;
+  /** v6.0: the OAuth bounce-back code — "oauth_provider" (Supabase
+   * dashboard gap, caught by the authorize preflight), "oauth_exchange"
+   * (the one-time code failed the GoTrue PKCE exchange) or "oauth"
+   * (generic). */
+  oauthError?: "oauth" | "oauth_provider" | "oauth_exchange";
   prefillEmail?: string;
   notice?: "oauth_new" | "unconfirmed" | "mail_sent" | null;
   mailDevLink?: string | null;
@@ -97,7 +101,7 @@ export function AuthForm({
   const locale = useLocale();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(oauthError ? "oauth" : null);
+  const [error, setError] = useState<string | null>(oauthError ?? null);
   const [showPw, setShowPw] = useState(false);
 
   // v4.3: controlled e-mail + password (prefill support).

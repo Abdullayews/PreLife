@@ -44,6 +44,11 @@ pub struct OAuthCode {
 pub struct AppState {
     pub cfg: Config,
     pub http: reqwest::Client,
+    /// v6.0 (Supabase round): a no-redirect, short-timeout client for the
+    /// OAuth /authorize preflight (routes/auth.rs) — the redirect-following
+    /// `http` client would chase Supabase's 302 all the way into the
+    /// provider's consent screen and mint a flow the browser never sees.
+    pub http_probe: reqwest::Client,
     pub supa: Supa,
     pub emu: Option<Arc<EmuStore>>,
     pub oauth_codes: Mutex<HashMap<String, OAuthCode>>,
@@ -62,10 +67,17 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(cfg: Config, http: reqwest::Client, supa: Supa, emu: Option<Arc<EmuStore>>) -> Self {
+    pub fn new(
+        cfg: Config,
+        http: reqwest::Client,
+        http_probe: reqwest::Client,
+        supa: Supa,
+        emu: Option<Arc<EmuStore>>,
+    ) -> Self {
         Self {
             cfg,
             http,
+            http_probe,
             supa,
             emu,
             oauth_codes: Mutex::new(HashMap::new()),

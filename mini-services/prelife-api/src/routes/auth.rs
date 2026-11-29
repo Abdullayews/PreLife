@@ -588,9 +588,17 @@ pub async fn verify(State(st): State<St>, headers: HeaderMap, RawQuery(raw): Raw
 const OAUTH_SKEW_MS: i64 = 15 * 1000;
 
 fn fail(st: &St, headers: &HeaderMap) -> Response {
+    fail_code(st, headers, "oauth")
+}
+
+/// v6.0 (Supabase round): the bounce-back carries a distinct error code so
+/// the login form can tell "Supabase refused the provider/redirect"
+/// (oauth_provider — a dashboard configuration gap) apart from "the
+/// one-time code exchange failed" (oauth_exchange — expired/invalid code).
+fn fail_code(st: &St, headers: &HeaderMap, code: &str) -> Response {
     let origin = origin_from(st, headers);
     redirect_with_cookies(
-        &format!("{origin}/login?error=oauth"),
+        &format!("{origin}/login?error={code}"),
         StatusCode::FOUND,
         &[session::cleared_oauth_cookie(session::is_secure(st.cfg.production, headers))],
     )
@@ -627,12 +635,12 @@ pub async fn callback(
         Ok(v) => v,
         Err(e) => {
             eprintln!("[auth:callback] {e}");
-            return Ok(fail(&st, &headers));
+            return Ok(fail_code(&st, &headers, "oauth_exchange"));
         }
     };
     let raw = exchanged.get("user").cloned().unwrap_or(Value::Null);
     let Some((user_id, user_email, user_name)) = Supa::user_from_auth(&raw) else {
-        return Ok(fail(&st, &headers));
+        return Ok(fail_code(&st, &headers, "oauth_exchange"));
     };
 
     let origin = origin_from(&st, &headers);
@@ -731,6 +739,36 @@ pub async fn callback(
 
 /* ── GET /api/auth/oauth/{provider} ───────────────────────────────────── */
 
+/// v6.0 (Supabase round): the outcome of the authorize preflight.
+enum Preflight {
+    Ok,
+    /// Supabase itself answered 4xx — the provider or the callback URL is
+    /// not configured in the project dashboard (the browser would land on
+    /// Supabase's raw JSON error page and the login would just look dead).
+    Refused { status: u16, body: String },
+    /// 5xx / transport failure — Supabase unreachable, retry later.
+    Down { status: u16, why: String },
+}
+
+/// One no-redirect GET of the authorize URL (AppState::http_probe). A
+/// CONFIGURED provider answers the 302 that the browser would follow; a
+/// misconfigured project answers 4xx JSON; an unreachable one errors out.
+async fn authorize_preflight(st: &St, url: &str) -> Preflight {
+    match st.http_probe.get(url).send().await {
+        Ok(res) => {
+            let status = res.status().as_u16();
+            if (200..400).contains(&status) {
+                Preflight::Ok
+            } else if (400..500).contains(&status) {
+                Preflight::Refused { status, body: res.text().await.unwrap_or_default() }
+            } else {
+                Preflight::Down { status, why: String::new() }
+            }
+        }
+        Err(e) => Preflight::Down { status: 0, why: e.to_string() },
+    }
+}
+
 pub async fn oauth_start(
     State(st): State<St>,
     Path(provider): Path<String>,
@@ -755,12 +793,66 @@ pub async fn oauth_start(
     let challenge = sha256_b64url(&verifier);
 
     let authorize_base = st.cfg.browser_auth_base(&origin);
-    let url = format!(
+    let authorize_url = format!(
         "{authorize_base}/authorize?provider={provider}&redirect_to={}&code_challenge={challenge}&code_challenge_method=S256",
         uri_encode(&redirect_to)
     );
+
+    // v6.0 (Supabase round): the authorize preflight — production only (the
+    // emulator serves its own in-process consent page). One no-redirect GET
+    // of the EXACT URL the browser is about to follow, verdict cached for
+    // 60s (the stateless /authorize is re-hit by the browser right after,
+    // so a duplicate probe is harmless):
+    //   • 2xx/3xx  → the provider + redirect_to are configured → proceed;
+    //   • 4xx      → dashboard gap (provider off / callback URL not
+    //                allowlisted) → bounce with the actionable
+    //                oauth_provider error instead of a dead JSON page;
+    //   • 5xx/Err  → Supabase unavailable → the generic oauth bounce.
+    if !st.cfg.supabase_emu {
+        let cache_key = format!("oauth:probe:{provider}");
+        let cached = st.ttl_get(&cache_key).and_then(|v| v.as_str().map(String::from));
+        let verdict = if cached.as_deref() == Some("ok") {
+            "ok"
+        } else if cached.as_deref() == Some("refused") {
+            "refused"
+        } else if cached.as_deref() == Some("down") {
+            "down"
+        } else {
+            let v = match authorize_preflight(&st, &authorize_url).await {
+                Preflight::Ok => "ok",
+                Preflight::Refused { status, body } => {
+                    eprintln!(
+                        "[auth:oauth] Supabase refused the {provider} authorize ({status}): {}",
+                        char_take(&body, 300)
+                    );
+                    "refused"
+                }
+                Preflight::Down { status, why } => {
+                    eprintln!("[auth:oauth] {provider} authorize unavailable ({status}): {why}");
+                    "down"
+                }
+            };
+            st.ttl_put(&cache_key, json!(v));
+            v
+        };
+        if verdict == "refused" {
+            return Ok(redirect_with_cookies(
+                &format!("{origin}/{locale}/login?error=oauth_provider"),
+                StatusCode::FOUND,
+                &[],
+            ));
+        }
+        if verdict == "down" {
+            return Ok(redirect_with_cookies(
+                &format!("{origin}/{locale}/login?error=oauth"),
+                StatusCode::FOUND,
+                &[],
+            ));
+        }
+    }
+
     // Browser-facing /api/* navigation — the sandbox gateway routes it.
-    let url = gateway_url(&st, &url);
+    let url = gateway_url(&st, &authorize_url);
 
     let secure = is_secure(&st, &headers);
     Ok(redirect_with_cookies(
