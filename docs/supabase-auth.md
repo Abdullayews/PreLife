@@ -76,14 +76,69 @@ Google login production-da işləməsi üçün **Supabase dashboard-da**
 Yoxlama: `/az/admin` → "Backend ↔ Supabase" paneli hər iki zond "Qoşulub"
 deməli; sonra login səhifəsində Google düyməsi.
 
-## 4. Sandbox (dev) fərqi
+## 4. Google hesab-seçimi ekranında brendinq (prelife.net + logo)
+
+**Simptom:** Google düyməsi basılanda Google *"Choose an account to
+continue to `zfoafweipekpuqsfsype.supabase.co`"* yazır — domain və logo
+yoxdur.
+
+**Səbəb:** Bu mətn Google tərəfindən göstərilir və **Google Cloud
+Console-dakı OAuth consent screen brendinqindən** oxunur. Kod tərəfində
+dəyişmir: OAuth redirect zənciri həmişə `{SUPABASE_URL}/auth/v1/authorize`
+üzerindən keçdiyi üçün Google-un tanıdığı redirect hostu supabase
+layihəsidir. Consent screen-də **App name + logo** konfiqurasiya olunmayıbsa
+Google brendinq yerinə həmin redirect hostunu göstərir. App name verdiyiniz
+anda Google onu göstərməyə başlayır.
+
+**Həlli (yalnız layihə sahibi edə bilər — Google Cloud Console):**
+
+1. **console.cloud.google.com** → OAuth client-in yaşadığı layihə →
+   **APIs & Services → OAuth consent screen** (yeni interfeysdə
+   *Branding* tabı):
+   - **App name**: `PreLife` — Google ekranındakı "…to continue to"
+     mətnində **məhz bu yazı** görünür. Əgər domain forması lazımdırsa
+     (daha texniki görünüş), həmin sahəyə `prelife.net` yazın — Google
+     dəqiq elə göstərəcək. Brand olaraq `PreLife` tövsiyə olunur.
+   - **User support email**: cavabdeh e-poçt.
+   - **App logo**: `https://prelife.net/brand/prelife-logo-512.png`
+     faylını yüklə (browser-də aç → Yadda saxla) və buraya upload et.
+     Fayl repo-da `public/brand/prelife-logo-512.png` kimi də yaşayır
+     (qızıl çubuq + twinkle loqosunun 512×512 PNG renderi — Google-un
+     kvadrat şərtinə tam uyğun, 120–1200px aralığında, ≤1MB).
+     Logo hesab-seçimi və consent ekranlarında PreLife brendi kimi görünür.
+   - **Application home page**: `https://prelife.net`
+   - **Application privacy policy**: `https://prelife.net/terms`
+     (Şərtlərin "data" bölməsi məlumat idarəetməsini əhatə edir).
+   - **Authorized domains**: `prelife.net`
+2. Həmin səhifədə **Audience → External** olduqdan sonra **Publish to
+   production**. Supabase yalnız `email` / `profile` / `openid` scope-larını
+   istəyir — bunlar "sensitive" deyil, ona görə Google verification
+   prosesi tələb olunmur, publishing dərhal qüvvəyə minir. "Testing"
+   rejimində qalsanız yalnız əlavə etdiyiniz test userləri daxil ola bilər.
+3. **APIs & Services → Credentials** → istifadə olunan OAuth client:
+   - Authorized redirect URI: `https://zfoafweipekpuqsfsype.supabase.co/auth/v1/callback`
+     (login onsuz da işləyirsə bu artıq düzgündür — dəyişməyin).
+   - Authorized JavaScript origins server-side axın üçün lazım deyil.
+4. **Supabase dashboard → Authentication → Providers → Google**: burada
+   həmin Google Cloud layihəsindən alınmış **Client ID + Client Secret**
+   durmalıdır (öz OAuth client-iniz). Supabase-in köhnə "managed" client-i
+   istifadə olunarsa brendinq sizin əlinizdə olmur — "continue to …"
+   sətri Supabase-ə aid qalır.
+5. **Yayılma qeydi:** Google brendinqi keşləyir — dəyişiklik adətən
+   dərhal, bəzən bir neçə saat sonra görünür. Yoxlamaq üçün
+   gizli/incognito pəncərədən Google düyməsini basın.
+
+Nəticə: *"Choose an account to continue to **PreLife**"* + qızıl çubuq
+loqosu; consent ekranında prelife.net linki ilə brend təsdiqi.
+
+## 5. Sandbox (dev) fərqi
 
 `SUPABASE_EMU=1` rejimində eyni axınlar daxili emulyatordan keçir
 (`/api/supa-emu/auth/v1/authorize` — qərar səhifəsi); preflight bu
 rejimdə ölüdür. Production-da (`NODE_ENV=production` + real env) hər
 çağırış yuxarıdakı cədvəldəki real Supabase API-lərinə gedir.
 
-## 5. Dəyişiklik qaydası (auth-a toxunan hər iş üçün)
+## 6. Dəyişiklik qaydası (auth-a toxunan hər iş üçün)
 
 1. `mini-services/prelife-api/src/routes/auth.rs` + `src/supa.rs` —
    yalnız GoTrue API formalarını saxla (grant_type / admin/users).
