@@ -158,9 +158,11 @@ sahələri (başlıca olaraq privacy policy link) tamamlanmayıb.
      (qızıl çubuq + twinkle loqosunun 512×512 PNG renderi — Google-un
      kvadrat şərtinə tam uyğun, 120–1200px aralığında, ≤1MB).
      Logo hesab-seçimi və consent ekranlarında PreLife brendi kimi görünür.
-   - **Application home page**: `https://prelife.net`
-     (`https://prelife.net/en/welcome` da keçərlidir — ikisi də
-     `prelife.net` authorized domain-i altındadır; kök daha kanonikdir).
+   - **Application home page**: `https://prelife.net/en/welcome` —
+     statik 200 səhifədir, login tələb etmir, footer-də privacy linki
+     var. Kök `https://prelife.net` isə `/en`-ə 307 redirect edir, rəsmi
+     "App Homepage" qaydası (13807376) isə homepage URL-ini statik tələb
+     edir — ona görə dərin link üstünlük verilib.
    - **Application privacy policy**: `https://prelife.net/en/privacy` —
      Platformanın ayrıca Məxfilik siyasəti səhifəsi (az/en/ru, bu
      sənədin 2026-11-29 roundunda əlavə olundu; RU: `/ru/privacy`,
@@ -170,9 +172,11 @@ sahələri (başlıca olaraq privacy policy link) tamamlanmayıb.
    - **Authorized domains**: `prelife.net`
 2. Həmin səhifədə **Audience → External** olduqdan sonra **Publish to
    production**. Supabase yalnız `email` / `profile` / `openid` scope-larını
-   istəyir — bunlar "sensitive" deyil, ona görə Google verification
-   prosesi tələb olunmur, publishing dərhal qüvvəyə minir. "Testing"
-   rejimində qalsanız yalnız əlavə etdiyiniz test userləri daxil ola bilər.
+   istəyir — "sensitive" olmadığı üçün dərin təhlil/demo video tələb
+   olunmur, AMMA publish qapısı **brand tamlığı + domen sahibliyinin
+   doğrulanmasını** tələb edir (sahibin 2026-11-29 təcrübəsi — aşağıdakı
+   4.1). "Testing" rejimində qalsanız yalnız əlavə etdiyiniz test
+   userləri daxil ola bilər.
 3. **APIs & Services → Credentials** → istifadə olunan OAuth client:
    - Authorized redirect URI: `https://zfoafweipekpuqsfsype.supabase.co/auth/v1/callback`
      (login onsuz da işləyirsə bu artıq düzgündür — dəyişməyin).
@@ -188,6 +192,69 @@ sahələri (başlıca olaraq privacy policy link) tamamlanmayıb.
 
 Variant B-nin nəticəsi: *"Choose an account to continue to **PreLife**"* +
 qızıl çubuq loqosu; consent ekranında prelife.net linki ilə brend təsdiqi.
+
+### 4.1 Publish qapısı — prelife.net domen sahibliyinin doğrulanması
+
+Publish cəhdində Google bu tapıntını qaytardı (rəsmi sənədlər:
+https://support.google.com/cloud/answer/13464321 — Verification
+requirements; https://support.google.com/cloud/answer/13807376 — App
+Homepage):
+
+> Issues found from the previous verification attempt:
+> The website of your home page URL "https://prelife.net/en/welcome" is
+> not registered to you. Verify ownership of your home page, then wait
+> 24 hours before retrying to allow our systems to update.
+
+Bu kodda/saytda problem DEYİL — sayt tərəfi tam hazırdır: `/en/welcome`
+statik 200 (login tələb etmir), footer-də `/en/privacy` linki, `/en/privacy`
+özü 200. Qalan yalnız **prelife.net domeninin Google Search Console-da
+layihə hesabı tərəfindən doğrulanmasıdır**. 13464321: "An account listed
+as a project owner or editor on your GCP account must verify ownership of
+the authorized domain using Google Search Console."
+
+**Addımlar (yalnız layihə sahibi edə bilər):**
+
+1. **Search Console → domeni doğrula** — MÜTLƏQ console.cloud.google.com-da
+   layihənin owner/editor-u olan EYNİ Google hesabı ilə (brauzerdə sağ
+   yuxarıdakı profil avatarını yoxlayın; birdən çox Google hesabı açıqdırsa
+   yanlış `authuser` ilə edilən doğrulama layihəyə "görünmür"):
+   - https://search.google.com/search-console → **Add property** →
+     **Domain** → `prelife.net` → Continue.
+   - Google `google-site-verification=…` formatında TXT record göstərir —
+     kopyalayın.
+   - Domenin DNS panelində (registrar — Render üçün A/CNAME-ləri
+     qoyduğunuz eyni panel): **TXT** record əlavə edin: Host/Name `@`
+     (kök), Value `google-site-verification=…`, TTL default. Vacib:
+     recordu doğrulamadan SONRA DA saxlayın — silinməməlidir.
+   - Search Console-da **Verify** basın — DNS yayılmasından asılı olaraq
+     dərhal və ya bir neçə saatda keçir; alınmasa sonra təkrar basın.
+   - DNS panelə giriş çətindirsə alternativ: **URL prefix**
+     (`https://prelife.net`) + **HTML file** metodu — Google-un verdiyi
+     `google….html` faylını developer-ə göndərin, `public/`-a qoyulub
+     push olunar, Render ~5 dəqiqəyə yayımlayar, sonra Verify. (Meta-tag
+     metodu da eynilə mümkündür.)
+2. **Domeni layihəyə qeyd edin**:
+   https://console.cloud.google.com/apis/credentials/domainverification →
+   **ADD DOMAIN** → `prelife.net`. Bundan sonra Branding səhifəsindəki
+   **Authorized domains** siyahısında `prelife.net` dayanmalıdır.
+3. **Branding sahələrini yoxlayın** (yuxarıdakı Variant B dəyərləri):
+   home page `https://prelife.net/en/welcome`, privacy policy
+   `https://prelife.net/en/privacy`, terms `https://prelife.net/en/terms`,
+   App name `PreLife`, logo 512 PNG, user support email.
+4. **Yenidən təqdim edin, mailə cavab verin, 24 saat gözləyin**:
+   - 13807376 (Option 1): "Respond to the email you received to confirm
+     that ownership has been verified" — Google-un verification mailinə
+     qısa cavab yazın: domen Search Console-da doğrulanıb.
+   - Səhv mesajının öz tələbi: "wait 24 hours before retrying" — 24
+     saatdan sonra Audience səhifəsində
+     (https://console.cloud.google.com/auth/audience) **Publish app**
+     yenidən basın.
+   - Hələ də "not registered" deyirsə: (a) domainverification səhifəsində
+     prelife.net verified görünür? (b) TXT record DNS-də durur? (c) hər
+     iki konsolda eyni hesabla girmisiniz? — sonra daha 24 saat gözləyin.
+5. **Nəticə:** publish "In production" olduqdan sonra hesab-seçim ekranı
+   "Choose an account to continue to **PreLife**" + qızıl logo göstərir
+   (Google-un brend keşi səbəbiylə bəzən saatlarla gecikir).
 
 ## 5. Sandbox (dev) fərqi
 
