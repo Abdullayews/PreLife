@@ -23,7 +23,7 @@ export function IdmanPage({
 }: {
   user?: {
     name: string; email: string; avatar?: string | null; railFolded?: boolean;
-    role?: "user" | "psychologist" | "hall_manager" | "admin";
+    role?: "user" | "psychologist" | "hall_manager" | "sales_manager" | "semi_admin" | "admin";
     psychSlug?: string | null; hallSlug?: string | null;
   };
   /** Server-resolved gym catalog (lib/api.ts getGymAppContent). */

@@ -377,10 +377,19 @@ impl EmuStore {
             .map(gotrue_user)
     }
 
-    // v5.2 (security round 2): admin_list_users (the GoTrue admin list
-    // endpoint) was removed along with its HTTP route — its only caller
-    // was the unauthenticated GET /admin/users branch. find_user_by_email
-    // covers every legitimate in-process lookup.
+    /// v6.1: the auth directory as GoTrue-shaped rows — the (admin
+    /// role-guarded) /api/admin/users list. v5.2 removed the OLD
+    /// unauthenticated HTTP surface; this in-process method is reachable
+    /// only through session+role-checked routes.
+    pub fn list_users(&self) -> Vec<Value> {
+        self.data
+            .read()
+            .unwrap()
+            .auth_users
+            .iter()
+            .map(gotrue_user)
+            .collect()
+    }
 
     /// Exact-match e-mail lookup (lower-cased) — the emails= filter path.
     pub fn find_user_by_email(&self, email: &str) -> Option<Value> {

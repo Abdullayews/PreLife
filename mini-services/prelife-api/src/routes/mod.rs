@@ -10,6 +10,7 @@ pub mod emu;
 pub mod gym;
 pub mod internal;
 pub mod psych;
+pub mod sales;
 pub mod shelf;
 pub mod subscription;
 
@@ -152,8 +153,13 @@ pub fn router(st: St) -> Router {
         .route("/api/gym/progress", get(gym::progress_get).post(gym::progress_post))
         // hall manager console (v5.4 role system)
         .route("/api/gym/console", get(gym::console_get).post(gym::console_post))
-        // administrator console (v5.4 role system)
+        // administrator console (v5.4 role system; v6.1 semi_admin stats view)
         .route("/api/admin/console", get(admin::console_get))
+        // user directory + role assignment — the ONLY role-change surface
+        // (v6.1, full admin only)
+        .route("/api/admin/users", get(admin::users_get).post(admin::users_post))
+        // sales manager console — payments + custom package queue (v6.1)
+        .route("/api/sales/console", get(sales::console_get).post(sales::console_post))
         // library bookshelf
         .route("/api/library/shelf", get(shelf::shelf_get).post(shelf::shelf_post))
         .route("/api/library/shelf/{slug}", delete(shelf::shelf_delete))

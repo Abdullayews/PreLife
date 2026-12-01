@@ -1,0 +1,42 @@
+-- ═══════════════════════════════════════════════════════════════════════════
+-- PreLife — v3.9 role system extension: semi_admin + sales_manager
+--
+-- Applies ON TOP of db/schema-v3.8.sql:
+--   node scripts/apply-db.mjs v3.9
+--   (needs SUPABASE_ACCESS_TOKEN + SUPABASE_PROJECT_REF in the env)
+--
+-- What this file does:
+--   1. PROFILES.ROLE — the CHECK gains 'semi_admin' and 'sales_manager'.
+--      The platform now runs SIX roles, each with its own surface:
+--        user          → the member app (no console)
+--        psychologist  → /meditation/console  (psychologists_v2.owner_id)
+--        hall_manager  → /gym/console         (gym_places.owner_id)
+--        sales_manager → /subscription/console (no link needed)
+--        semi_admin    → /admin               (stats-only view, no link)
+--        admin         → /admin               (full: ops panel + users)
+--   2. Nothing else — the new roles carry no ownership link and no new
+--      session columns: sessions.user_role is free-text and the backend
+--      whitelist (session.rs::norm_role / ASSIGNABLE_ROLES) already
+--      normalizes the new values.
+--
+-- Assigning roles — TWO ways, both operator/admin only (never self-service):
+--   a) The admin panel (v6.1): /admin → "Users & roles" — the full admin
+--      picks an account and a role; POST /api/admin/users rewrites
+--      profiles.role, every live session row and the session cache, so
+--      the change is effective immediately. This is the intended path.
+--   b) Operator SQL (the bootstrap fallback — e.g. promoting the FIRST
+--      admin before anyone can use the panel):
+--      UPDATE public.profiles SET role = 'semi_admin'    WHERE id = '<auth.users uuid>';
+--      UPDATE public.profiles SET role = 'sales_manager' WHERE id = '<auth.users uuid>';
+--      UPDATE public.profiles SET role = 'admin'         WHERE id = '<auth.users uuid>';
+--      (then the account re-logs-in, or the admin panel rewrites the
+--       session rows on the next change)
+--
+-- NOTE: run this migration BEFORE using the panel's role assignment in
+-- production — the old CHECK would reject the two new values.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- 1. The role CHECK (drop + re-add: ALTER TYPE on a CHECK is not supported)
+ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_role_check;
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_check
+  CHECK (role IN ('user','psychologist','hall_manager','sales_manager','semi_admin','admin'));

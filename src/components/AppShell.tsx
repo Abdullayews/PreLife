@@ -8,8 +8,8 @@ import {
   AudioLines, Backpack, BookOpen, Brain, CalendarDays, ChefHat, ChevronsUpDown, Circle,
   CircleHelp, ClipboardCheck, Cookie, Crown, Dumbbell, FileText, Flower2, House, Landmark, Layers,
   LibraryBig, MapPin, Menu, MonitorPlay, NotebookPen, PanelLeftClose,
-  PanelLeftOpen, Pill, Salad, ScrollText, Settings, ShieldCheck, Shirt, UserRound, Users,
-  Wind, type LucideIcon,
+  PanelLeftOpen, Pill, Salad, ScrollText, Settings, ShieldCheck, ShieldHalf, Shirt, UserRound, Users,
+  Wallet, Wind, type LucideIcon,
 } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { sections } from "@/lib/shell";
@@ -82,9 +82,10 @@ export type ShellUser = {
   avatar?: string | null;
   /** The rail fold choice from the server (v6.1) — first-paint correct. */
   railFolded?: boolean;
-  /** v3.4/v5.4: 'psychologist' → the console link, 'hall_manager' → the
-   *  hall console link, 'admin' → the admin console link. */
-  role?: "user" | "psychologist" | "hall_manager" | "admin";
+  /** v3.4/v5.4/v6.1: 'psychologist' → the console link, 'hall_manager' →
+   *  the hall console link, 'sales_manager' → the sales console link,
+   *  'semi_admin'/'admin' → the admin console link (different views). */
+  role?: "user" | "psychologist" | "hall_manager" | "sales_manager" | "semi_admin" | "admin";
   /** v3.4: the linked psychologists_v2 slug (console guard). */
   psychSlug?: string | null;
   /** v5.4: the linked gym_places slug (hall console guard). */
@@ -235,7 +236,10 @@ export function AppShell({
    * v3.4: linked psychologist accounts also get the console link right
    * after the sections (their account surface for confirming requests).
    * v5.4: hall managers get their hall console, admins the platform
-   * console — one management surface per role, all in the same slot. */
+   * console — one management surface per role, all in the same slot.
+   * v6.1: sales managers get the sales console (payments + custom
+   * package queue); semi admins get the stats-only /admin view. Every
+   * management role keeps the FULL member nav below it. */
   const mainNav: { href: string; label: string; icon: LucideIcon; desc: string }[] = [
     { href: "/home", label: th("tabs.home"), icon: House, desc: t("desc.home") },
     ...sections.map((s) => ({
@@ -246,6 +250,12 @@ export function AppShell({
       : []),
     ...(user?.role === "hall_manager"
       ? [{ href: "/gym/console", label: t("hallConsole"), icon: Landmark, desc: t("hallConsoleDesc") }]
+      : []),
+    ...(user?.role === "sales_manager"
+      ? [{ href: "/subscription/console", label: t("salesConsole"), icon: Wallet, desc: t("salesConsoleDesc") }]
+      : []),
+    ...(user?.role === "semi_admin"
+      ? [{ href: "/admin", label: t("semiAdminConsole"), icon: ShieldHalf, desc: t("semiAdminConsoleDesc") }]
       : []),
     ...(user?.role === "admin"
       ? [{ href: "/admin", label: t("adminConsole"), icon: ShieldCheck, desc: t("adminConsoleDesc") }]

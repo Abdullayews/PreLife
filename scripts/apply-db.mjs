@@ -131,6 +131,14 @@ if (mode === "v3.8") {
   process.exit(0);
 }
 
+/* v3.9: role system extension — semi_admin + sales_manager (six roles).
+   See db/schema-v3.9.sql. */
+if (mode === "v3.9") {
+  await run(readFileSync(new URL("db/schema-v3.9.sql", root), "utf8"), "schema-v3.9.sql");
+  console.log("done.");
+  process.exit(0);
+}
+
 if (mode === "all" || mode === "schema") {
   await run(readFileSync(new URL("db/schema.sql", root), "utf8"), "schema.sql");
 }

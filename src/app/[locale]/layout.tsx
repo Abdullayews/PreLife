@@ -64,6 +64,7 @@ export default async function LocaleLayout({
     gymApp: all.gymApp,
     gymHome: all.gymHome,
     adminApp: all.adminApp,
+    salesApp: all.salesApp,
     libraryApp: all.libraryApp,
     libraryHome: all.libraryHome,
     subscription: all.subscription,

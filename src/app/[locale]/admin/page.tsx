@@ -7,10 +7,12 @@ import { AdminPanel } from "@/components/admin/AdminPanel";
 type Props = { params: Promise<{ locale: string }> };
 
 /**
- * The administrator's console (v5.4 role system) — the platform's
- * read-only management overview: open sessions, the appointment funnel,
- * content counts and user activity. Non-admin accounts get a no-access
- * notice instead.
+ * The administrator's console (v5.4 role system, v6.1 extension) — the
+ * platform's management overview: open sessions, the appointment funnel,
+ * content counts and user activity. v6.1: BOTH admin variants enter here
+ * — the full admin additionally gets the backend↔Supabase ops panel and
+ * the Users & roles manager; the semi admin gets the stats-only view.
+ * Every other role gets a no-access notice instead.
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -26,8 +28,8 @@ export default async function AdminPage({ params }: Props) {
 
   return (
     <AppPageShell locale={locale}>
-      {user.role === "admin" ? (
-        <AdminPanel />
+      {user.role === "admin" || user.role === "semi_admin" ? (
+        <AdminPanel role={user.role} />
       ) : (
         <div className="wrap">
           <header className="page-head">

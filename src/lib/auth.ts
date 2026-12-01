@@ -9,10 +9,18 @@ import { apiGet } from "./server-api";
  * uses, answered from the backend's 30s session cache.
  */
 
-/** v5.4 account roles — each role except 'user' carries its own
- *  management console (psychologist → /meditation/console, hall_manager
- *  → /gym/console, admin → /admin). */
-export type AccountRole = "user" | "psychologist" | "hall_manager" | "admin";
+/** v5.4/v6.1 account roles — each role except 'user' carries its own
+ *  management console layered ON TOP of the normal member UI:
+ *  psychologist → /meditation/console, hall_manager → /gym/console,
+ *  sales_manager → /subscription/console, semi_admin → /admin (stats-only
+ *  view), admin → /admin (full: ops panel + user & role management). */
+export type AccountRole =
+  | "user"
+  | "psychologist"
+  | "hall_manager"
+  | "sales_manager"
+  | "semi_admin"
+  | "admin";
 
 export type SessionUser = {
   id: string;
@@ -39,7 +47,10 @@ export type SessionUser = {
 type MeResponse = { user: SessionUser | null };
 
 const asRole = (v: unknown): AccountRole =>
-  v === "psychologist" || v === "hall_manager" || v === "admin" ? v : "user";
+  v === "psychologist" || v === "hall_manager" || v === "sales_manager"
+    || v === "semi_admin" || v === "admin"
+    ? v
+    : "user";
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   try {

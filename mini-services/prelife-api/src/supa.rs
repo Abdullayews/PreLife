@@ -329,6 +329,42 @@ impl Supa {
         }
     }
 
+    /// v6.1: the admin user directory — one GoTrue page ({users: [...]}),
+    /// used ONLY by the role-guarded /api/admin/users route. The emu arm
+    /// returns the whole (small) directory; the caller caps.
+    pub async fn admin_list_users(&self, per_page: u32, page: u32) -> Result<Vec<Row>, SupaError> {
+        match self {
+            Supa::Emu(store) => Ok(store
+                .list_users()
+                .into_iter()
+                .filter_map(|v| v.as_object().cloned())
+                .collect()),
+            Supa::Http { auth, key, client, .. } => {
+                let res = client
+                    .get(format!("{auth}/admin/users?per_page={per_page}&page={page}"))
+                    .header("apikey", key)
+                    .header("authorization", format!("Bearer {key}"))
+                    .send()
+                    .await
+                    .map_err(|e| SupaError::gotrue(0, e.to_string()))?;
+                let status = res.status().as_u16();
+                let text = res.text().await.unwrap_or_default();
+                if !(200..300).contains(&status) {
+                    return Err(SupaError::gotrue(status, text));
+                }
+                let v: Value = serde_json::from_str(&text)
+                    .map_err(|e| SupaError::gotrue(status, e.to_string()))?;
+                Ok(v
+                    .get("users")
+                    .and_then(|u| u.as_array().cloned())
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter_map(|u| u.as_object().cloned())
+                    .collect())
+            }
+        }
+    }
+
     /// Find one auth user by exact e-mail (case-insensitive), or None.
     pub async fn admin_find_user_by_email(&self, email: &str) -> Option<Row> {
         let mail = email.trim().to_lowercase();

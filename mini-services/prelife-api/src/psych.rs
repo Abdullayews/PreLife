@@ -536,7 +536,8 @@ async fn client_of(st: &St, user_id: &str) -> (Option<String>, Option<String>) {
 /// select (id=in.(…)) plus CONCURRENT admin_get_user calls. The old
 /// per-row loop cost two sequential upstream round-trips per appointment
 /// (~80 for a full pending+confirmed+upcoming page).
-async fn clients_of(st: &St, user_ids: &[String]) -> std::collections::HashMap<String, (Option<String>, Option<String>)> {
+/// v6.1: pub(crate) — the sales console reuses the same batched pass.
+pub(crate) async fn clients_of(st: &St, user_ids: &[String]) -> std::collections::HashMap<String, (Option<String>, Option<String>)> {
     use std::collections::{HashMap, HashSet};
     let mut map: HashMap<String, (Option<String>, Option<String>)> = HashMap::new();
     let mut seen = HashSet::new();

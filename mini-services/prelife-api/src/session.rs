@@ -110,16 +110,26 @@ pub fn default_device(ua: &str) -> DeviceInfo {
 
 /* ── the user view (the /api/auth/me shape) ────────────────────────────── */
 
-/// v5.4: the known account roles (profiles.role). Anything else degrades
-/// to "user" — the session row is never trusted blindly.
+/// v5.4/v6.1: the known account roles (profiles.role). Anything else
+/// degrades to "user" — the session row is never trusted blindly.
+/// v6.1 added semi_admin (read-only platform overview) and
+/// sales_manager (payments + custom package queue).
 pub fn norm_role(v: Option<&str>) -> &'static str {
     match v {
         Some("psychologist") => "psychologist",
         Some("hall_manager") => "hall_manager",
+        Some("sales_manager") => "sales_manager",
+        Some("semi_admin") => "semi_admin",
         Some("admin") => "admin",
         _ => "user",
     }
 }
+
+/// v6.1: every assignable role — the /api/admin/users POST whitelist.
+/// An unknown value in the body is a 400, never a silent write.
+pub const ASSIGNABLE_ROLES: &[&str] = &[
+    "user", "psychologist", "hall_manager", "sales_manager", "semi_admin", "admin",
+];
 
 pub fn user_view(u: &Value) -> Value {
     let role = norm_role(u.get("role").and_then(|v| v.as_str()));
